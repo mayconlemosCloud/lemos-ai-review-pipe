@@ -3,7 +3,7 @@ stages:
   - test
 
 include:
-  - remote: https://raw.githubusercontent.com/mayconlemosCloud/ai-review-pipe/main/gitlab/ai-review.yml
+  - remote: https://raw.githubusercontent.com/mayconlemosCloud/lemos-ai-review-pipe/main/gitlab/ai-review.yml
 
 # Seus jobs normais continuam aqui
 testes:

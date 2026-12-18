@@ -1,11 +1,11 @@
 # Pipe reutilizável para GitLab. No .gitlab-ci.yml do outro projeto:
 #   include:
-#     - remote: https://raw.githubusercontent.com/mayconlemosCloud/ai-review-pipe/main/gitlab/ai-review.yml
+#     - remote: https://raw.githubusercontent.com/mayconlemosCloud/lemos-ai-review-pipe/main/gitlab/ai-review.yml
 # Variáveis de CI/CD necessárias (Settings > CI/CD > Variables, marcadas como Masked):
 #   CLAUDE_CODE_OAUTH_TOKEN (gerado com `claude setup-token`)  e  GITLAB_TOKEN (Project Access Token, escopo "api", papel Reporter ou acima)
 
 variables:
-  AI_REVIEW_PIPE_URL: https://raw.githubusercontent.com/mayconlemosCloud/ai-review-pipe/main
+  AI_REVIEW_PIPE_URL: https://raw.githubusercontent.com/mayconlemosCloud/lemos-ai-review-pipe/main
   REVIEW_MODEL: opus
   REVIEW_EFFORT: high
 

@@ -33,7 +33,7 @@ Ele mostra um token longo (`sk-ant-oat...`). Guarde: é ele que vai como secret 
 
 ## 1. Publicar esta pipe
 
-1. Os arquivos já apontam para `mayconlemosCloud/ai-review-pipe`.
+1. Os arquivos já apontam para `mayconlemosCloud/lemos-ai-review-pipe`.
 2. Crie o repositório **público** `ai-review-pipe` no GitHub e faça push.
    (Se for privado: em *Settings → Actions → General → Access*, libere o acesso para os outros repos. O GitLab precisa do repo público para baixar o script.)
 3. Opcional: crie uma tag `v1` e use `@v1` em vez de `@main` nos repos que consomem.
@@ -56,7 +56,7 @@ Pronto. Parâmetros opcionais em `with:` → `model`, `effort` (`low`…`max`), 
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/mayconlemosCloud/ai-review-pipe/main/gitlab/ai-review.yml
+  - remote: https://raw.githubusercontent.com/mayconlemosCloud/lemos-ai-review-pipe/main/gitlab/ai-review.yml
 ```
 
 O job `ai-review` roda no stage `test`, só em MRs (não draft), com `allow_failure: true` — nunca trava o pipeline. Exemplo completo em [`examples/gitlab/.gitlab-ci.yml`](examples/gitlab/.gitlab-ci.yml).

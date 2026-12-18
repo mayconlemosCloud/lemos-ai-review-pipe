@@ -1,5 +1,5 @@
 # Pipe reutilizável: outros repositórios chamam com
-#   uses: mayconlemosCloud/ai-review-pipe/.github/workflows/ai-review.yml@main
+#   uses: mayconlemosCloud/lemos-ai-review-pipe/.github/workflows/ai-review.yml@main
 name: AI Review
 
 on:
@@ -41,7 +41,7 @@ jobs:
     steps:
       # Código do repositório que chamou (para ler o .ai-review.md, se existir)
       - uses: actions/checkout@v4
-      - uses: mayconlemosCloud/ai-review-pipe@main
+      - uses: mayconlemosCloud/lemos-ai-review-pipe@main
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
