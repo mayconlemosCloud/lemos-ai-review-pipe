@@ -1,83 +1,86 @@
-# ai-review-pipe
+<div align="center">
 
-Pipe central de **review de código com IA**, usando o **Claude Code CLI** com a sua assinatura do Claude (Pro/Max), sem precisar de chave de API. Os outros repositórios só "chamam" esta pipe e, a cada PR (GitHub) ou MR (GitLab), recebem um comentário com o review.
+# 🔍 Lemos AI · Review Pipe
 
+**Review de código com IA em todo PR e MR. Uma pipe central, qualquer repositório, GitHub ou GitLab.**
+
+![Claude](https://img.shields.io/badge/Claude_Code-D97757?style=for-the-badge&logo=anthropic&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![GitLab CI](https://img.shields.io/badge/GitLab_CI-FC6D26?style=for-the-badge&logo=gitlab&logoColor=white)
+
+</div>
+
+---
+
+## 💡 Por que
+
+Cada time copiando o mesmo script de review para cada repositório vira manutenção duplicada. Aqui a lógica mora **num lugar só**: os outros repositórios apenas chamam a pipe e recebem o review como comentário.
+
+```mermaid
+flowchart LR
+    PR[📝 PR / MR aberto] -->|chama| P[lemos-ai-review-pipe]
+    P --> D[pega o diff] --> C[🤖 claude -p] --> M[💬 comenta no PR/MR]
 ```
-repo-qualquer (código normal)          ai-review-pipe (este repo)
-  PR/MR aberto ──── chama ────────────▶  pega o diff → claude -p → comenta no PR/MR
-```
 
-O comentário é **atualizado** a cada novo push (não vira spam).
+## ✨ Destaques
 
-## Estrutura
+- 🔁 **Um comentário só**, atualizado a cada push (não vira spam)
+- 🔐 Usa a **assinatura do Claude** (Pro/Max) via token, ou `ANTHROPIC_API_KEY` se preferir pagar por uso
+- 🛡️ O modelo roda com `--tools ""`: **só lê o diff**, sem acesso a arquivos nem comandos do runner
+- 🧾 **Regras por repositório** num `.ai-review.md` ("toda rota precisa de teste")
+- 🚦 Pula forks, Dependabot e drafts; um push novo **cancela** o review anterior
+- 🧯 No GitLab roda com `allow_failure: true`: **nunca trava** o pipeline
 
-| Arquivo | Para quê |
-|---|---|
-| `scripts/review.py` | O cérebro: detecta GitHub/GitLab, pega o diff, roda `claude -p` e comenta |
-| `.github/workflows/ai-review.yml` | Reusable workflow (a "pipe" do GitHub) |
-| `action.yml` | Action composta usada pelo workflow (também dá para usar direto) |
-| `gitlab/ai-review.yml` | Template para `include` no GitLab |
-| `examples/` | O que copiar nos outros repositórios |
+## 🚀 Usar
 
-## 0. Gerar o token da sua assinatura (uma vez só)
-
-No seu computador, com o Claude Code logado:
+**1. Gere o token (uma vez só)**
 
 ```bash
 claude setup-token
 ```
 
-Ele mostra um token longo (`sk-ant-oat...`). Guarde: é ele que vai como secret nos repositórios. Os reviews passam a contar no limite de uso da sua assinatura.
+**2a. GitHub:** crie o secret `CLAUDE_CODE_OAUTH_TOKEN` e copie [`examples/github/pr-review.yml`](examples/github/pr-review.yml) para `.github/workflows/`.
 
-> Prefere pagar por uso? Use `ANTHROPIC_API_KEY` no lugar do token; o resto funciona igual.
+```yaml
+jobs:
+  ai-review:
+    uses: mayconlemosCloud/lemos-ai-review-pipe/.github/workflows/ai-review.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+```
 
-## 1. Publicar esta pipe
-
-1. Os arquivos já apontam para `mayconlemosCloud/lemos-ai-review-pipe`.
-2. Crie o repositório **público** `ai-review-pipe` no GitHub e faça push.
-   (Se for privado: em *Settings → Actions → General → Access*, libere o acesso para os outros repos. O GitLab precisa do repo público para baixar o script.)
-3. Opcional: crie uma tag `v1` e use `@v1` em vez de `@main` nos repos que consomem.
-
-## 2. Usar em um repositório do GitHub
-
-1. Em *Settings → Secrets and variables → Actions*, crie o secret `CLAUDE_CODE_OAUTH_TOKEN` com o token do passo 0.
-2. Copie [`examples/github/pr-review.yml`](examples/github/pr-review.yml) para `.github/workflows/pr-review.yml`.
-
-Pronto. Parâmetros opcionais em `with:` → `model`, `effort` (`low`…`max`), `language`, `rules_file`.
-
-> PRs de **fork**, do Dependabot e drafts são pulados (não recebem os secrets). Um push novo cancela o review anterior que ainda estiver rodando.
-
-## 3. Usar em um projeto do GitLab
-
-1. Em *Settings → CI/CD → Variables*, crie (Masked):
-   - `CLAUDE_CODE_OAUTH_TOKEN` (token do passo 0)
-   - `GITLAB_TOKEN` → *Settings → Access Tokens*, escopo `api`, papel Reporter ou superior.
-2. Adicione ao `.gitlab-ci.yml`:
+**2b. GitLab:** crie as variáveis `CLAUDE_CODE_OAUTH_TOKEN` e `GITLAB_TOKEN` (escopo `api`) e inclua:
 
 ```yaml
 include:
   - remote: https://raw.githubusercontent.com/mayconlemosCloud/lemos-ai-review-pipe/main/gitlab/ai-review.yml
 ```
 
-O job `ai-review` roda no stage `test`, só em MRs (não draft), com `allow_failure: true` — nunca trava o pipeline. Exemplo completo em [`examples/gitlab/.gitlab-ci.yml`](examples/gitlab/.gitlab-ci.yml).
+## ⚙️ Configuração
 
-## Regras por repositório
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `REVIEW_MODEL` | `opus` | `sonnet` ou `haiku` para gastar menos |
+| `REVIEW_EFFORT` | `high` | `low` … `max` |
+| `REVIEW_LANGUAGE` | `português do Brasil` | Idioma do comentário |
+| `REVIEW_RULES_FILE` | `.ai-review.md` | Regras do repositório |
+| `REVIEW_MAX_CHARS` | `400000` | Diffs maiores são cortados, e o review avisa |
+| `REVIEW_DRY_RUN` | — | `1` imprime sem comentar |
 
-Crie um `.ai-review.md` na raiz do repositório consumidor com o que a IA deve cobrar (ex.: "toda rota precisa de teste"). Veja [`examples/.ai-review.md`](examples/.ai-review.md).
+## 📂 Estrutura
 
-## Configuração (variáveis de ambiente do script)
-
-| Variável | Padrão |
+| Arquivo | Papel |
 |---|---|
-| `REVIEW_MODEL` | `opus` (ou `sonnet`, `haiku`) |
-| `REVIEW_EFFORT` | `high` (use `medium`/`low` para gastar menos) |
-| `REVIEW_LANGUAGE` | `português do Brasil` |
-| `REVIEW_RULES_FILE` | `.ai-review.md` |
-| `REVIEW_MAX_CHARS` | `400000` (diffs maiores são cortados e o review avisa) |
-| `REVIEW_DRY_RUN` | `1` imprime o review sem comentar |
+| `scripts/review.py` | 🧠 Detecta GitHub/GitLab, pega o diff, roda o Claude e comenta |
+| `.github/workflows/ai-review.yml` | Reusable workflow (a pipe do GitHub) |
+| `action.yml` | Action composta, também usável direto |
+| `gitlab/ai-review.yml` | Template para `include` no GitLab |
+| `examples/` | O que copiar nos outros repositórios |
 
-## Uso e limites
+---
 
-Cada review consome do limite da sua assinatura, proporcional ao tamanho do diff. Para gastar menos: `effort: medium` ou `model: sonnet`.
-
-O Claude roda com `--tools ""`: ele só lê o diff, sem acesso a arquivos nem comandos do runner.
+<div align="center"><sub>Feito por <a href="https://github.com/mayconlemosCloud">Maycon Lemos</a></sub></div>
